@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NexusChat</title>
+    <link rel="stylesheet" href="/static/style.css?v=4">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <div id="auth-screen" class="screen">
+        <div class="auth-container">
+            <div class="auth-logo">
+                <i class="fab fa-rocketchat"></i>
+                <h1>NexusChat</h1>
+            </div>
+            <div class="auth-box">
+                <input type="text" id="username" placeholder="Username">
+                <input type="password" id="password" placeholder="Password">
+                <div class="auth-buttons">
+                    <button id="login-btn" onclick="login()">Login</button>
+                    <button id="register-btn" onclick="register()">Register</button>
+                </div>
+                <p id="auth-message"></p>
+            </div>
+        </div>
+    </div>
+
+    <div id="main-app" class="screen hidden">
+        <div class="app-container">
+            <!-- Sidebar -->
+            <aside class="sidebar">
+                <header class="sidebar-header">
+                    <div class="user-avatar" id="my-avatar" onclick="openProfileModal()" style="cursor:pointer;"
+                        title="Edit Profile">
+                        <img src="https://ui-avatars.com/api/?name=Me&background=random" alt="Avatar">
+                    </div>
+                    <div class="header-actions">
+                        <i class="fas fa-sync-alt" onclick="ws.send('LIST')" title="Refresh contacts"></i>
+                        <i class="fas fa-circle-notch" onclick="alert('Status feature coming soon!')"
+                            title="Status"></i>
+                        <i class="fas fa-comment-alt" onclick="startNewChat()" title="New Chat"></i>
+                        <i class="fas fa-ellipsis-v" onclick="if(confirm('Do you want to logout?')) location.reload()"
+                            title="Menu"></i>
+                    </div>
+                </header>
+
+                <div class="search-container">
+                    <div class="search-box">
+                        <i class="fas fa-search"></i>
+                        <input type="text" id="chat-search" placeholder="Search or start new chat"
+                            onkeyup="filterChats(this.value)">
+                    </div>
+                </div>
+
+                <div class="chat-list" id="chat-list">
+                    <!-- Chat items will be injected here -->
+                </div>
+
+                <!-- Profile Sidebar Overlay -->
+                <div id="profile-sidebar" class="sidebar-overlay hidden">
+                    <header class="profile-header">
+                        <i class="fas fa-arrow-left" onclick="closeProfileModal()"></i>
+                        <h2>Profile</h2>
+                    </header>
+                    <div class="profile-body">
+                        <div class="profile-img-section">
+                            <div class="profile-img-wrapper"
+                                onclick="document.getElementById('profile-pic-upload').click()">
+                                <img id="large-profile-pic" src="" alt="Profile Photo">
+                                <div class="profile-img-overlay">
+                                    <i class="fas fa-camera"></i>
+                                    <span>CHANGE<br>PROFILE PHOTO</span>
+                                </div>
+                            </div>
+                            <input type="file" id="profile-pic-upload" style="display:none;" accept="image/*"
+                                onchange="handleProfilePicUpload(event)">
+                        </div>
+
+                        <div class="profile-field-container">
+                            <label>Name</label>
+                            <div class="field-value-row">
+                                <span id="display-name"></span>
+                                <i class="fas fa-pen" onclick="editProfileField('name')"></i>
+                            </div>
+                        </div>
+
+                        <div class="profile-field-container">
+                            <label>About</label>
+                            <div class="field-value-row">
+                                <span id="display-bio"></span>
+                                <i class="fas fa-pen" onclick="editProfileField('bio')"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Main Chat Area -->
+            <main class="chat-area" id="chat-area">
+                <header class="chat-header">
+                    <div class="chat-header-info">
+                        <div class="avatar">
+                            <img src="https://ui-avatars.com/api/?name=Chat&background=random" alt="Chat Avatar"
+                                id="current-chat-avatar">
+                        </div>
+                        <div class="chat-details">
+                            <h2 id="current-chat-name">Select a contact</h2>
+                            <p id="current-chat-status"></p>
+                        </div>
+                    </div>
+                    <div class="header-actions">
+                        <i class="fas fa-search" onclick="searchMessages()" title="Search Messages"></i>
+                        <i class="fas fa-ellipsis-v" onclick="clearSelectedChat()" title="Clear Chat"></i>
+                    </div>
+                </header>
+
+                <div class="messages-container" id="messages">
+                    <!-- Messages will be injected here -->
+                </div>
+
+                <footer class="chat-input-area">
+                    <div class="input-actions" style="position:relative;">
+                        <i class="far fa-smile" onclick="toggleEmojiPicker(event)" title="Emoji"></i>
+                        <i class="fas fa-paperclip" onclick="document.getElementById('file-upload').click()"
+                            title="Attach File"></i>
+                        <input type="file" id="file-upload" style="display:none;" onchange="handleFileUpload(event)">
+
+                        <div id="emoji-picker"
+                            style="display:none; position:absolute; bottom:40px; left:0; background:var(--bg-color, white); border:1px solid var(--border-color, #ccc); border-radius:10px; padding:10px; grid-template-columns:repeat(5, 1fr); gap:10px; z-index:100; font-size: 24px;">
+                            <span style="cursor:pointer;" onclick="addEmoji('😀')">😀</span>
+                            <span style="cursor:pointer;" onclick="addEmoji('😂')">😂</span>
+                            <span style="cursor:pointer;" onclick="addEmoji('😍')">😍</span>
+                            <span style="cursor:pointer;" onclick="addEmoji('🙏')">🙏</span>
+                            <span style="cursor:pointer;" onclick="addEmoji('👍')">👍</span>
+                            <span style="cursor:pointer;" onclick="addEmoji('🎉')">🎉</span>
+                            <span style="cursor:pointer;" onclick="addEmoji('❤️')">❤️</span>
+                            <span style="cursor:pointer;" onclick="addEmoji('🔥')">🔥</span>
+                            <span style="cursor:pointer;" onclick="addEmoji('😊')">😊</span>
+                            <span style="cursor:pointer;" onclick="addEmoji('😭')">😭</span>
+                        </div>
+                    </div>
+                    <input type="text" id="message-input" placeholder="Type a message"
+                        onkeypress="handleKeyPress(event)">
+                    <div class="send-action" onclick="sendMessage()">
+                        <i class="fas fa-paper-plane" id="send-icon"></i>
+                    </div>
+                </footer>
+            </main>
+        </div>
+    </div>
+
+    <!-- Modal Removed - Sliding Sidebar Used Instead -->
+
+    <script src="/static/script.js?v=4"></script>
+</body>
+
+</html>
